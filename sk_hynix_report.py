@@ -801,15 +801,15 @@ def render_html(news, a, sig, months, news_label=None):
   .action-box .label {{ font-size:0.85rem; color:#64748b; letter-spacing:0.02em; }}
   .action-box .action {{ font-size:1.6rem; font-weight:700; margin:2px 0; color:{action_color}; }}
   .action-box .score {{ font-size:0.85rem; color:#94a3b8; }}
-  .grid2 {{ display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:24px; }}
-  @media (max-width:700px) {{ .grid2 {{ grid-template-columns:1fr; }} }}
+  .grid2 {{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:18px; margin-bottom:24px; }}
+  @media (max-width:900px) {{ .grid2 {{ grid-template-columns:minmax(0, 1fr); }} }}
   .card {{ background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:20px;
-    box-shadow:0 1px 3px rgba(0,0,0,0.04); }}
+    box-shadow:0 1px 3px rgba(0,0,0,0.04); min-width:0; }}
   .card h3 {{ color:#64748b; font-size:0.9rem; text-transform:uppercase; margin-bottom:14px; }}
   .price {{ font-size:2.4rem; font-weight:700; color:#2563eb; }}
-  .stat {{ display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid #e2e8f0; font-size:0.93rem; }}
+  .stat {{ display:flex; justify-content:space-between; gap:6px 12px; padding:7px 0; border-bottom:1px solid #e2e8f0; font-size:0.93rem; }}
   .stat:last-child {{ border:0; }}
-  .stat .v {{ font-weight:600; color:#0f172a; }}
+  .stat .v {{ font-weight:600; color:#0f172a; text-align:right; overflow-wrap:anywhere; }}
   .pos {{ margin-top:10px; height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden; }}
   .pos div {{ height:100%; background:linear-gradient(90deg,#10b981,#f59e0b,#ef4444);
     width:{a['pos']:.0f}%; border-radius:4px; }}
@@ -841,13 +841,13 @@ def render_html(news, a, sig, months, news_label=None):
   .sent-box {{ background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; margin-bottom:24px;
     box-shadow:0 1px 3px rgba(0,0,0,0.04); }}
   .sent-box h3 {{ color:#64748b; font-size:0.9rem; text-transform:uppercase; margin-bottom:14px; }}
-  .sent-summary {{ display:flex; align-items:center; gap:16px; margin-bottom:14px; }}
+  .sent-summary {{ display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; margin-bottom:14px; }}
   .sent-overall {{ font-size:1.4rem; font-weight:700; color:{overall_color}; }}
   .sent-bar {{ flex:1; height:14px; background:#e2e8f0; border-radius:7px; overflow:hidden; display:flex; }}
   .sent-bar .spos {{ height:100%; background:#27ae60; }}
   .sent-bar .sneu {{ height:100%; background:#94a3b8; }}
   .sent-bar .sneg {{ height:100%; background:#e74c3c; }}
-  .sent-legend {{ display:flex; gap:16px; font-size:0.85rem; color:#475569; }}
+  .sent-legend {{ display:flex; flex-wrap:wrap; gap:8px 16px; font-size:0.85rem; color:#475569; }}
   .sent-legend span {{ display:inline-flex; align-items:center; gap:5px; }}
   .sent-legend .dot {{ width:10px; height:10px; border-radius:50%; display:inline-block; }}
   .reasons {{ background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:18px; margin-top:18px;
@@ -863,7 +863,29 @@ def render_html(news, a, sig, months, news_label=None):
     transition:opacity 0.6s ease; }}
   .refresh-hint.hide {{ opacity:0; pointer-events:none; }}
   .refresh-hint b {{ color:#d97706; }}
-  @media (max-width:600px) {{ .refresh-hint {{ font-size:0.68rem; max-width:180px; top:8px; right:8px; }} }}
+  .chart-card, .sent-box {{ min-width:0; }}
+  .news-card > div:last-child {{ min-width:0; }}
+  .news-title, .news-desc, .rec-line, .rec-score {{ overflow-wrap:anywhere; }}
+  @media (max-width:900px) {{ .refresh-hint {{ top:auto; bottom:16px; }} }}
+  @media (max-width:700px) {{
+    body {{ padding:12px; }}
+    header {{ margin-bottom:22px; }}
+    header h1 {{ font-size:1.45rem; line-height:1.3; }}
+    header .sub {{ font-size:0.82rem; line-height:1.5; }}
+    .action-box {{ padding:18px 16px; margin-bottom:18px; }}
+    .action-box .action {{ font-size:1.4rem; }}
+    .card, .chart-card, .sent-box {{ padding:16px; }}
+    .chart-card {{ margin-bottom:18px; }}
+    .price {{ font-size:2rem; }}
+    .stat {{ flex-wrap:wrap; }}
+    .rec-line {{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 6px; }}
+    .rec-sep {{ display:none; }}
+    .sent-summary .sent-bar {{ flex:1 0 100%; margin-top:4px; }}
+    .sent-overall {{ font-size:1.15rem; }}
+    .news-card {{ gap:10px; padding:14px; }}
+    .news-num {{ width:24px; height:24px; font-size:0.85rem; }}
+  }}
+  @media (max-width:600px) {{ .refresh-hint {{ font-size:0.68rem; max-width:180px; bottom:8px; right:8px; }} }}
 </style>
 </head>
 <body>
@@ -1031,7 +1053,8 @@ let FONT_AXIS=10, FONT_LEG=11;
 function initCanvas(elId) {{
   const c = document.getElementById(elId);
   const parent=c.parentElement;
-  const cssW=Math.max(240, parent.clientWidth - 40);
+  const parentStyle=getComputedStyle(parent);
+  const cssW=Math.max(1, parent.clientWidth-parseFloat(parentStyle.paddingLeft)-parseFloat(parentStyle.paddingRight));
   const cssH=Math.max(180, Math.round(cssW * 0.75));  // 가로:세로 = 4:3 비율
   const dpr=Math.min(window.devicePixelRatio||1, 2);  // 고DPR에서도 성능 유지
   c.style.width=cssW+'px';
@@ -1049,7 +1072,7 @@ function initCanvas(elId) {{
   FONT_LEG=Math.max(9, Math.round(11*sc));   // 범례 폰트
   PAD_L=Math.max(40, Math.round(58*sc));      // Y축 라벨 여유 (7자리 숫자 대응)
   PAD_R=Math.max(10, Math.round(14*sc));
-  PAD_T=Math.max(10, Math.round(14*sc));
+  PAD_T=Math.max(cssW < 500 ? 38 : 10, Math.round(14*sc));
   PAD_B=Math.max(20, Math.round(26*sc));       // X축 라벨 여유
   // 이후 그리기는 CSS 픽셀 좌표 (cssW, cssH) 기준
   ctx._cw=cssW; ctx._ch=cssH;
@@ -1121,17 +1144,27 @@ function drawLegend(ctx, w, items) {{
   // 라벨 실측 폭 기반 항목 폭 계산 (한글 등 긴 라벨 겹침 방지)
   const gap=Math.round(14*sc);
   const widths=items.map(it=>Math.round(12*sc)+Math.round(4*sc)+ctx.measureText(it.label).width+gap);
-  const totalW=widths.reduce((a,b)=>a+b,0);
-  const lw=padX+totalW, lx=w-PAD_R-lw, ly=2;
-  ctx.fillStyle='rgba(255,255,255,0.92)'; ctx.fillRect(lx,ly,lw,boxH);
-  ctx.strokeStyle='#cbd5e1'; ctx.lineWidth=1; ctx.strokeRect(lx+0.5,ly+0.5,lw-1,boxH-1);
-  let ix=lx+padX;
+  const maxW=Math.max(1, w-PAD_L-PAD_R);
+  const rows=[];
+  let row=[], rowW=padX;
   for(let i=0;i<items.length;i++) {{
-    const iy=ly+boxH/2;
-    ctx.fillStyle=items[i].color; ctx.fillRect(ix,iy-barH/2,Math.round(12*sc),barH);
-    ctx.fillStyle='#334155'; ctx.textAlign='left';
-    ctx.fillText(items[i].label, ix+Math.round(16*sc), iy+1);
-    ix+=widths[i];
+    if(row.length && rowW+widths[i]>maxW) {{ rows.push(row); row=[]; rowW=padX; }}
+    row.push(i); rowW+=widths[i];
+  }}
+  if(row.length) rows.push(row);
+  for(let r=0;r<rows.length;r++) {{
+    const ids=rows[r], lw=padX+ids.reduce((sum,i)=>sum+widths[i],0);
+    const lx=w-PAD_R-lw, ly=2+r*(boxH+3);
+    ctx.fillStyle='rgba(255,255,255,0.92)'; ctx.fillRect(lx,ly,lw,boxH);
+    ctx.strokeStyle='#cbd5e1'; ctx.lineWidth=1; ctx.strokeRect(lx+0.5,ly+0.5,lw-1,boxH-1);
+    let ix=lx+padX;
+    for(const i of ids) {{
+      const iy=ly+boxH/2;
+      ctx.fillStyle=items[i].color; ctx.fillRect(ix,iy-barH/2,Math.round(12*sc),barH);
+      ctx.fillStyle='#334155'; ctx.textAlign='left';
+      ctx.fillText(items[i].label, ix+Math.round(16*sc), iy+1);
+      ix+=widths[i];
+    }}
   }}
   ctx.textAlign='left'; ctx.textBaseline='alphabetic';
 }}
